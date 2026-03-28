@@ -1,6 +1,6 @@
 # page-replace
 
-Page replacement algorithm simulator.
+Page replacement algorithm simulation (FIFO, LRU, Optimal).
 
 Zero dependencies. Python 3.8+.
 
