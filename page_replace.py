@@ -1,60 +1,48 @@
 #!/usr/bin/env python3
-"""page_replace - Page replacement simulation."""
-import argparse
+"""Page replacement — FIFO, LRU, Optimal."""
+import sys
 from collections import OrderedDict
 
 def fifo(pages, frames):
-    memory, faults, queue = set(), 0, []
-    for page in pages:
-        if page not in memory:
+    memory = []; faults = 0
+    for p in pages:
+        if p not in memory:
             faults += 1
-            if len(memory) >= frames:
-                evict = queue.pop(0); memory.remove(evict)
-            memory.add(page); queue.append(page)
+            if len(memory) >= frames: memory.pop(0)
+            memory.append(p)
     return faults
 
 def lru(pages, frames):
-    memory, faults = OrderedDict(), 0
-    for page in pages:
-        if page in memory:
-            memory.move_to_end(page)
+    memory = OrderedDict(); faults = 0
+    for p in pages:
+        if p in memory:
+            memory.move_to_end(p)
         else:
             faults += 1
-            if len(memory) >= frames:
-                memory.popitem(last=False)
-            memory[page] = True
+            if len(memory) >= frames: memory.popitem(last=False)
+            memory[p] = True
     return faults
 
 def optimal(pages, frames):
-    memory, faults = set(), 0
-    for i, page in enumerate(pages):
-        if page not in memory:
+    memory = []; faults = 0
+    for i, p in enumerate(pages):
+        if p not in memory:
             faults += 1
             if len(memory) >= frames:
-                future = {}
-                for m in memory:
-                    try: future[m] = pages[i+1:].index(m)
-                    except ValueError: future[m] = float('inf')
-                evict = max(future, key=future.get)
-                memory.remove(evict)
-            memory.add(page)
+                future = {m: len(pages) for m in memory}
+                for j in range(i+1, len(pages)):
+                    if pages[j] in future and future[pages[j]] == len(pages):
+                        future[pages[j]] = j
+                victim = max(memory, key=lambda m: future[m])
+                memory.remove(victim)
+            memory.append(p)
     return faults
 
-def main():
-    p = argparse.ArgumentParser(description="Page replacement simulation")
-    p.add_argument("pages", nargs="+", type=int, help="Page reference string")
-    p.add_argument("-f", "--frames", type=int, default=3)
-    p.add_argument("-a", "--algorithm", choices=["fifo", "lru", "optimal", "all"], default="all")
-    args = p.parse_args()
-    algos = {"fifo": fifo, "lru": lru, "optimal": optimal}
-    if args.algorithm == "all":
-        for name, fn in algos.items():
-            faults = fn(args.pages, args.frames)
-            rate = faults / len(args.pages) * 100
-            print(f"  {name:>8s}: {faults} faults ({rate:.1f}%)")
-    else:
-        faults = algos[args.algorithm](args.pages, args.frames)
-        print(f"{faults} page faults")
-
 if __name__ == "__main__":
-    main()
+    frames = int(sys.argv[1]) if len(sys.argv) > 1 else 3
+    pages = [7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1]
+    print(f"Page reference string: {pages}")
+    print(f"Frames: {frames}\n")
+    for name, algo in [("FIFO", fifo), ("LRU", lru), ("Optimal", optimal)]:
+        f = algo(pages, frames)
+        print(f"  {name:>8}: {f} page faults ({f*100//len(pages)}% miss rate)")

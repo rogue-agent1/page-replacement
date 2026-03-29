@@ -1,11 +1,9 @@
-# page-replace
+# page-replacement
 
-Page replacement algorithm simulation (FIFO, LRU, Optimal).
-
-Zero dependencies. Python 3.8+.
+Page replacement algorithms (FIFO, LRU, OPT). Single-file Python CLI, zero dependencies.
 
 ## Usage
 
 ```bash
-python3 page_replace.py --help
+python3 page_replace.py
 ```
